@@ -51,6 +51,12 @@ const isOnHold = order => hasPurchaseConflict(order)
 const canReleaseHold = order => !order.purchase_conflict && isOnHold(order)
   && !['submitted', 'succeeded'].includes(refundOf(order)?.status)
 const productNames = order => (order.order_items || []).map(item => item.product?.name).filter(Boolean).join(', ') || 'Digital product'
+const reviewStatus = order => refundOf(order)?.status?.replace('_', ' ') || order.status
+const reviewStatusClass = order => order.status === 'refunded'
+  ? 'bg-primary/10 text-primary'
+  : isOnHold(order)
+    ? 'bg-warning/10 text-warning'
+    : 'bg-success/10 text-success'
 const downloadedItems = order => (order.order_items || []).filter(item => item.is_downloaded)
 const downloadSummary = (order) => {
   const downloaded = downloadedItems(order)
@@ -167,75 +173,94 @@ onMounted(loadOrders)
 </script>
 
 <template>
-  <div class="mx-auto max-w-[1600px] font-poppins">
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <h1 class="text-3xl font-extrabold tracking-tight text-text-main sm:text-4xl">Order quality & refunds</h1>
-        <p class="mt-2 max-w-3xl text-sm text-text-muted">Seller earnings are held for three days. Put a problematic order under review before the deadline to keep it out of automatic payouts.</p>
+  <div class="mx-auto w-full max-w-[1600px] font-sans">
+    <header class="flex flex-col gap-5 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <div class="max-w-3xl">
+        <p class="mb-2 text-sm font-medium text-primary">Order operations</p>
+        <h1 class="text-2xl font-semibold tracking-tight text-text-main sm:text-3xl">Quality review & refunds</h1>
+        <p class="mt-2 text-sm leading-6 text-text-muted">Review a quality claim before the three-day payout window closes. Orders placed on hold are excluded from automatic payouts.</p>
       </div>
-      <button class="w-full rounded-ui-sm border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-text-main transition hover:border-primary/40 hover:text-primary sm:w-auto" :disabled="loading" @click="loadOrders">Refresh</button>
-    </div>
+      <button type="button" class="inline-flex min-h-11 w-full items-center justify-center rounded-ui-sm border border-border bg-surface px-4 text-sm font-semibold text-text-main transition hover:border-primary/50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto" :disabled="loading" @click="loadOrders">
+        {{ loading ? 'Refreshing...' : 'Refresh orders' }}
+      </button>
+    </header>
 
-    <p v-if="errorMessage" class="mt-6 rounded-ui-md border border-danger/20 bg-danger/10 p-4 text-sm text-danger">{{ errorMessage }}</p>
-    <div class="mt-6 inline-flex max-w-full gap-1 overflow-x-auto rounded-ui-md border border-border bg-surface p-1">
-      <button v-for="filter in ['reviewable', 'purchase_conflicts', 'on_hold', 'refunded', 'all']" :key="filter" class="whitespace-nowrap rounded-ui-sm px-4 py-2 text-sm font-semibold capitalize transition" :class="statusFilter === filter ? 'bg-primary text-white' : 'text-text-muted hover:bg-bg-alt hover:text-text-main'" @click="statusFilter = filter">{{ filter.replace('_', ' ') }}</button>
-    </div>
+    <p v-if="errorMessage" role="alert" class="mt-5 rounded-ui-sm border border-danger/30 bg-danger/5 px-4 py-3 text-sm leading-5 text-danger">{{ errorMessage }}</p>
+    <nav aria-label="Filter orders" class="mt-5 -mb-px flex max-w-full gap-5 overflow-x-auto border-b border-border">
+      <button
+        v-for="filter in ['reviewable', 'purchase_conflicts', 'on_hold', 'refunded', 'all']"
+        :key="filter"
+        type="button"
+        class="shrink-0 border-b-2 px-1 py-3 text-sm font-medium capitalize transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+        :class="statusFilter === filter ? 'border-primary text-primary' : 'border-transparent text-text-muted hover:text-text-main'"
+        :aria-pressed="statusFilter === filter"
+        @click="statusFilter = filter"
+      >{{ filter.replaceAll('_', ' ') }}</button>
+    </nav>
 
-    <div v-if="loading" class="mt-6 rounded-ui-lg border border-border bg-surface p-12 text-center text-text-muted">Loading orders...</div>
-    <div v-else-if="filteredOrders.length === 0" class="mt-6 rounded-ui-lg border border-dashed border-border bg-surface p-12 text-center text-text-muted">No orders match this filter.</div>
-    <div v-else class="mt-6 overflow-hidden rounded-ui-lg border border-border bg-surface shadow-elevation-1">
-      <div class="divide-y divide-border md:hidden">
-        <article v-for="order in filteredOrders" :key="`mobile-${order.id}`" class="space-y-4 p-4">
+    <div v-if="loading" role="status" aria-live="polite" class="mt-5 rounded-ui-md border border-border bg-surface px-5 py-10 text-center text-sm text-text-muted">Loading orders...</div>
+    <div v-else-if="filteredOrders.length === 0" class="mt-5 rounded-ui-md border border-dashed border-border px-5 py-12 text-center">
+      <p class="font-medium text-text-main">No orders to show</p>
+      <p class="mt-1 text-sm text-text-muted">There are no orders matching this filter.</p>
+    </div>
+    <div v-else class="mt-5 overflow-hidden rounded-ui-md border border-border bg-surface">
+      <div class="divide-y divide-border xl:hidden">
+        <article v-for="order in filteredOrders" :key="`mobile-${order.id}`" class="space-y-4 p-4 sm:p-5">
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
-              <p class="font-bold text-text-main">#{{ order.order_number }}</p>
+              <p class="font-semibold tabular-nums text-text-main">#{{ order.order_number }}</p>
               <p class="mt-1 text-xs text-text-muted">{{ formatDateTime(order.paid_at) }}</p>
             </div>
-            <span class="shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold capitalize" :class="order.status === 'refunded' ? 'bg-sky-100 text-sky-700' : isOnHold(order) ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'">{{ refundOf(order)?.status?.replace('_', ' ') || order.status }}</span>
+            <span class="shrink-0 rounded-ui-xs px-2 py-1 text-xs font-medium capitalize" :class="reviewStatusClass(order)">{{ reviewStatus(order) }}</span>
           </div>
-          <dl class="grid grid-cols-2 gap-3 text-sm">
-            <div class="min-w-0 rounded-ui-sm bg-bg p-3"><dt class="text-xs text-text-muted">Buyer</dt><dd class="mt-1 truncate font-semibold text-text-main">{{ buyerOf(order)?.full_name || 'Buyer' }}</dd></div>
-            <div class="rounded-ui-sm bg-bg p-3"><dt class="text-xs text-text-muted">Amount</dt><dd class="mt-1 font-bold text-text-main">{{ formatIDR(order.total_amount) }}</dd></div>
-            <div class="col-span-2 min-w-0 rounded-ui-sm bg-bg p-3"><dt class="text-xs text-text-muted">Products</dt><dd class="mt-1 text-text-main">{{ productNames(order) }}</dd><p class="mt-1 text-xs font-semibold" :class="downloadedItems(order).length ? 'text-emerald-600' : 'text-text-muted'">{{ downloadSummary(order) }}</p></div>
-            <div class="col-span-2 rounded-ui-sm bg-bg p-3"><dt class="text-xs text-text-muted">Payout window</dt><dd class="mt-1 font-semibold" :class="isOnHold(order) ? 'text-amber-600' : 'text-text-main'">{{ isOnHold(order) ? 'Paused for review' : deadlineLabel(order) }}</dd><p class="mt-1 text-xs text-text-muted">{{ formatDateTime(holdDeadline(order)) }}</p></div>
+          <dl class="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border pt-3 text-sm">
+            <div class="min-w-0"><dt class="text-xs text-text-muted">Buyer</dt><dd class="mt-1 truncate font-medium text-text-main">{{ buyerOf(order)?.full_name || 'Buyer' }}</dd></div>
+            <div class="min-w-0"><dt class="text-xs text-text-muted">Amount</dt><dd class="mt-1 font-semibold tabular-nums text-text-main">{{ formatIDR(order.total_amount) }}</dd></div>
+            <div class="col-span-2 min-w-0"><dt class="text-xs text-text-muted">Products</dt><dd class="mt-1 break-words text-text-main">{{ productNames(order) }}</dd><p class="mt-1 text-xs" :class="downloadedItems(order).length ? 'text-success' : 'text-text-muted'">{{ downloadSummary(order) }}</p></div>
+            <div class="col-span-2"><dt class="text-xs text-text-muted">Payout window</dt><dd class="mt-1 font-medium" :class="isOnHold(order) ? 'text-warning' : 'text-text-main'">{{ isOnHold(order) ? 'Paused for review' : deadlineLabel(order) }}</dd><p class="mt-1 text-xs text-text-muted">{{ formatDateTime(holdDeadline(order)) }}</p></div>
           </dl>
-          <p v-if="refundOf(order)?.reason" class="rounded-ui-sm border border-border p-3 text-xs text-text-muted">{{ refundOf(order).reason }}</p>
-          <div v-if="hasPurchaseConflict(order)" class="rounded-ui-sm border border-danger/20 bg-danger/10 p-3 text-xs leading-5 text-danger"><p class="font-bold">Duplicate payment — refund required</p><p class="mt-1">{{ conflictReason(order) }}</p><p class="mt-1 font-semibold">No additional download allowance was granted. Payout remains blocked.</p></div>
+          <p v-if="refundOf(order)?.reason" class="border-l-2 border-border pl-3 text-sm leading-5 text-text-muted">{{ refundOf(order).reason }}</p>
+          <div v-if="hasPurchaseConflict(order)" class="rounded-ui-sm border border-danger/30 bg-danger/5 p-3 text-sm leading-5 text-danger"><p class="font-semibold">Duplicate payment — refund required</p><p class="mt-1">{{ conflictReason(order) }}</p><p class="mt-1 font-medium">No additional download allowance was granted. Payout remains blocked.</p></div>
           <div class="flex flex-wrap gap-2">
-            <button v-if="canStartRefund(order)" class="min-h-10 flex-1 rounded-ui-sm bg-danger px-3 py-2 text-xs font-bold text-white disabled:opacity-50" :disabled="workingId === order.id" @click="requestRefund(order)">{{ workingId === order.id ? 'Processing...' : 'Review & refund' }}</button>
+            <button v-if="canStartRefund(order)" type="button" class="min-h-11 flex-1 rounded-ui-sm bg-danger px-3 py-2 text-sm font-semibold text-white transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/50 focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-50" :disabled="workingId === order.id" @click="requestRefund(order)">{{ workingId === order.id ? 'Processing...' : 'Review & refund' }}</button>
             <template v-else-if="isOnHold(order)">
-              <a v-if="['manual_action_required', 'submitted'].includes(refundOf(order)?.status)" href="https://dashboard.xendit.co/transactions" target="_blank" rel="noopener noreferrer" class="min-h-10 flex-1 rounded-ui-sm bg-primary px-3 py-2.5 text-center text-xs font-bold text-white">Open Xendit</a>
-              <button v-if="refundOf(order)?.status === 'failed'" class="min-h-10 flex-1 rounded-ui-sm bg-danger px-3 py-2 text-xs font-bold text-white disabled:opacity-50" :disabled="workingId === order.id" @click="requestRefund(order)">Retry refund</button>
-              <button v-if="canReleaseHold(order)" class="min-h-10 flex-1 rounded-ui-sm border border-border px-3 py-2 text-xs font-bold text-text-main" :disabled="workingId === order.id" @click="releaseHold(order)">Release hold</button>
+              <a v-if="['manual_action_required', 'submitted'].includes(refundOf(order)?.status)" href="https://dashboard.xendit.co/transactions" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 flex-1 items-center justify-center rounded-ui-sm bg-primary px-3 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2 focus-visible:ring-offset-surface">Open Xendit</a>
+              <button v-if="refundOf(order)?.status === 'failed'" type="button" class="min-h-11 flex-1 rounded-ui-sm bg-danger px-3 py-2 text-sm font-semibold text-white transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/50 focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-50" :disabled="workingId === order.id" @click="requestRefund(order)">Retry refund</button>
+              <button v-if="canReleaseHold(order)" type="button" class="min-h-11 flex-1 rounded-ui-sm border border-border px-3 py-2 text-sm font-medium text-text-main transition hover:border-primary/50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50" :disabled="workingId === order.id" @click="releaseHold(order)">Release hold</button>
             </template>
           </div>
         </article>
       </div>
-      <div class="hidden overflow-x-auto md:block">
-      <table class="w-full min-w-[1120px] text-left">
-        <thead class="border-b border-border bg-bg-alt/50 text-xs font-semibold uppercase tracking-wide text-text-muted">
-          <tr><th class="p-4">Order</th><th class="p-4">Buyer</th><th class="p-4">Product</th><th class="p-4">Amount</th><th class="p-4">Payout window</th><th class="p-4">Review status</th><th class="p-4 text-right">Action</th></tr>
-        </thead>
-        <tbody class="divide-y divide-border">
-          <tr v-for="order in filteredOrders" :key="order.id" class="align-top transition hover:bg-bg-alt/30">
-            <td class="p-4"><p class="font-bold text-text-main">#{{ order.order_number }}</p><p class="mt-1 text-xs text-text-muted">{{ formatDateTime(order.paid_at) }}</p></td>
-            <td class="p-4"><p class="font-semibold text-text-main">{{ buyerOf(order)?.full_name || 'Buyer' }}</p><p class="text-xs text-text-muted">{{ buyerOf(order)?.email || '-' }}</p></td>
-            <td class="max-w-64 p-4 text-sm text-text-main"><p>{{ productNames(order) }}</p><p class="mt-1 text-xs font-semibold" :class="downloadedItems(order).length ? 'text-emerald-600' : 'text-text-muted'">{{ downloadSummary(order) }}</p></td>
-            <td class="p-4 font-bold text-text-main">{{ formatIDR(order.total_amount) }}</td>
-            <td class="p-4"><p class="text-sm font-semibold" :class="isOnHold(order) ? 'text-amber-600' : 'text-text-main'">{{ isOnHold(order) ? 'Paused for review' : deadlineLabel(order) }}</p><p class="mt-1 text-xs text-text-muted">{{ formatDateTime(holdDeadline(order)) }}</p></td>
-            <td class="p-4"><span class="inline-flex rounded-full px-2.5 py-1 text-xs font-bold capitalize" :class="order.status === 'refunded' ? 'bg-sky-100 text-sky-700' : isOnHold(order) ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'">{{ refundOf(order)?.status?.replace('_', ' ') || order.status }}</span><div v-if="hasPurchaseConflict(order)" class="mt-2 max-w-64 rounded-ui-sm border border-danger/20 bg-danger/10 p-3 text-xs leading-5 text-danger"><p class="font-bold">Duplicate payment — refund required</p><p>{{ conflictReason(order) }}</p><p class="mt-1 font-semibold">No additional download allowance. Payout blocked.</p></div><p v-if="refundOf(order)?.reason" class="mt-2 max-w-64 text-xs text-text-muted">{{ refundOf(order).reason }}</p><p v-if="refundOf(order)?.provider_failure_code" class="mt-1 text-xs text-danger">{{ refundOf(order).provider_failure_code }}</p></td>
-            <td class="p-4 text-right">
-              <button v-if="canStartRefund(order)" class="rounded-ui-sm bg-danger px-3 py-2 text-xs font-bold text-white transition hover:opacity-90 disabled:opacity-50" :disabled="workingId === order.id" @click="requestRefund(order)">{{ workingId === order.id ? 'Processing...' : 'Review & refund' }}</button>
-              <div v-else-if="isOnHold(order)" class="flex justify-end gap-2">
-                <a v-if="['manual_action_required', 'submitted'].includes(refundOf(order)?.status)" href="https://dashboard.xendit.co/transactions" target="_blank" rel="noopener noreferrer" class="rounded-ui-sm bg-primary px-3 py-2 text-xs font-bold text-white">Open Xendit</a>
-                <button v-if="refundOf(order)?.status === 'failed'" class="rounded-ui-sm bg-danger px-3 py-2 text-xs font-bold text-white disabled:opacity-50" :disabled="workingId === order.id" @click="requestRefund(order)">Retry refund</button>
-                <button v-if="canReleaseHold(order)" class="rounded-ui-sm border border-border px-3 py-2 text-xs font-bold text-text-main hover:border-primary/40" :disabled="workingId === order.id" @click="releaseHold(order)">Release hold</button>
-              </div>
-              <span v-else class="text-xs text-text-muted">No action</span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="hidden overflow-x-auto xl:block">
+        <table class="w-full min-w-[1120px] text-left">
+          <thead class="border-b border-border bg-bg-alt/50 text-xs font-medium text-text-muted">
+            <tr><th scope="col" class="whitespace-nowrap px-4 py-3">Order</th><th scope="col" class="px-4 py-3">Buyer</th><th scope="col" class="px-4 py-3">Product</th><th scope="col" class="whitespace-nowrap px-4 py-3">Amount</th><th scope="col" class="whitespace-nowrap px-4 py-3">Payout window</th><th scope="col" class="px-4 py-3">Review status</th><th scope="col" class="px-4 py-3 text-right">Action</th></tr>
+          </thead>
+          <tbody class="divide-y divide-border">
+            <tr v-for="order in filteredOrders" :key="order.id" class="align-top transition-colors hover:bg-bg-alt/40">
+              <td class="whitespace-nowrap px-4 py-4"><p class="font-medium tabular-nums text-text-main">#{{ order.order_number }}</p><p class="mt-1 text-xs text-text-muted">{{ formatDateTime(order.paid_at) }}</p></td>
+              <td class="px-4 py-4"><p class="font-medium text-text-main">{{ buyerOf(order)?.full_name || 'Buyer' }}</p><p class="mt-1 text-xs text-text-muted">{{ buyerOf(order)?.email || '-' }}</p></td>
+              <td class="max-w-64 px-4 py-4 text-sm text-text-main"><p class="break-words">{{ productNames(order) }}</p><p class="mt-1 text-xs" :class="downloadedItems(order).length ? 'text-success' : 'text-text-muted'">{{ downloadSummary(order) }}</p></td>
+              <td class="whitespace-nowrap px-4 py-4 font-medium tabular-nums text-text-main">{{ formatIDR(order.total_amount) }}</td>
+              <td class="whitespace-nowrap px-4 py-4"><p class="text-sm font-medium" :class="isOnHold(order) ? 'text-warning' : 'text-text-main'">{{ isOnHold(order) ? 'Paused for review' : deadlineLabel(order) }}</p><p class="mt-1 text-xs text-text-muted">{{ formatDateTime(holdDeadline(order)) }}</p></td>
+              <td class="px-4 py-4">
+                <span class="inline-flex rounded-ui-xs px-2 py-1 text-xs font-medium capitalize" :class="reviewStatusClass(order)">{{ reviewStatus(order) }}</span>
+                <div v-if="hasPurchaseConflict(order)" class="mt-2 max-w-64 rounded-ui-sm border border-danger/30 bg-danger/5 p-3 text-xs leading-5 text-danger"><p class="font-semibold">Duplicate payment — refund required</p><p class="mt-1">{{ conflictReason(order) }}</p><p class="mt-1 font-medium">No additional download allowance. Payout blocked.</p></div>
+                <p v-if="refundOf(order)?.reason" class="mt-2 max-w-64 border-l-2 border-border pl-2 text-xs leading-5 text-text-muted">{{ refundOf(order).reason }}</p>
+                <p v-if="refundOf(order)?.provider_failure_code" class="mt-1 text-xs text-danger">{{ refundOf(order).provider_failure_code }}</p>
+              </td>
+              <td class="whitespace-nowrap px-4 py-4 text-right">
+                <button v-if="canStartRefund(order)" type="button" class="min-h-10 rounded-ui-sm bg-danger px-3 py-2 text-sm font-medium text-white transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/50 focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-50" :disabled="workingId === order.id" @click="requestRefund(order)">{{ workingId === order.id ? 'Processing...' : 'Review & refund' }}</button>
+                <div v-else-if="isOnHold(order)" class="flex justify-end gap-2">
+                  <a v-if="['manual_action_required', 'submitted'].includes(refundOf(order)?.status)" href="https://dashboard.xendit.co/transactions" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-10 items-center rounded-ui-sm bg-primary px-3 py-2 text-sm font-medium text-white transition hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2 focus-visible:ring-offset-surface">Open Xendit</a>
+                  <button v-if="refundOf(order)?.status === 'failed'" type="button" class="min-h-10 rounded-ui-sm bg-danger px-3 py-2 text-sm font-medium text-white transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/50 focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-50" :disabled="workingId === order.id" @click="requestRefund(order)">Retry refund</button>
+                  <button v-if="canReleaseHold(order)" type="button" class="min-h-10 rounded-ui-sm border border-border px-3 py-2 text-sm font-medium text-text-main transition hover:border-primary/50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50" :disabled="workingId === order.id" @click="releaseHold(order)">Release hold</button>
+                </div>
+                <span v-else class="text-sm text-text-muted">No action</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </div>

@@ -1,99 +1,130 @@
 <template>
-    
-        <div class="max-w-3xl mx-auto font-poppins">
-            <div class="flex items-center gap-4 mb-8">
-                <NuxtLink to="/admin" class="text-text-muted hover:text-primary transition-colors">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
-                        stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                    </svg>
-                </NuxtLink>
-                <h1 class="text-3xl font-extrabold text-text-main tracking-tight">{{ isEditMode ? 'Edit Product' :
-                    'Create Product' }}</h1>
-            </div>
+  <div class="mx-auto w-full max-w-4xl font-sans">
+    <header class="mb-6 flex items-center gap-4">
+      <NuxtLink to="/admin" aria-label="Back to admin" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-ui-sm text-text-muted transition hover:bg-bg-alt hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+      </NuxtLink>
+      <div>
+        <p class="text-sm font-medium text-primary">Product editor</p>
+        <h1 class="text-2xl font-semibold tracking-tight text-text-main sm:text-3xl">{{ isEditMode ? 'Edit product' : 'Create product' }}</h1>
+      </div>
+    </header>
 
-            <div class="rounded-2xl border border-bg-alt bg-surface p-4 shadow-lg sm:p-8">
-                <form @submit.prevent="handleSubmit" class="space-y-6">
+    <div class="rounded-ui-lg border border-border bg-surface p-4 shadow-elevation-1 sm:p-6">
+      <form class="space-y-6" @submit.prevent="handleSubmit">
+        <nav aria-label="Product sections" class="-mb-px flex max-w-full gap-5 overflow-x-auto border-b border-border">
+          <button
+            v-for="section in sections"
+            :key="section.id"
+            type="button"
+            class="shrink-0 border-b-2 px-1 py-3 text-sm font-medium text-text-main transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            :class="activeSection === section.id ? 'border-primary' : 'border-transparent'"
+            :aria-pressed="activeSection === section.id"
+            @click="activeSection = section.id"
+          >
+            {{ section.label }}
+          </button>
+        </nav>
 
-                    <!-- Name -->
-                    <div>
-                        <label class="block text-sm font-semibold text-text-main mb-2">Product Name</label>
-                        <input v-model="form.name" type="text" required
-                            class="w-full rounded-xl border border-bg-alt bg-bg px-4 py-3 focus:ring-2 focus:ring-primary/30 outline-none transition-all"
-                            placeholder="e.g. Premium Wireless Headphones">
-                    </div>
+        <p v-if="error" role="alert" class="rounded-ui-sm border border-danger/30 bg-danger/5 px-4 py-3 text-sm leading-5 text-danger">
+          {{ error }}
+        </p>
 
-                    <!-- Slug (Auto-generated or Manual) -->
-                    <div>
-                        <label class="block text-sm font-semibold text-text-main mb-2">Slug</label>
-                        <input v-model="form.slug" type="text" 
-                            class="w-full rounded-xl border border-bg-alt bg-bg px-4 py-3 focus:ring-2 focus:ring-primary/30 outline-none transition-all font-mono text-sm"
-                            placeholder="e.g. premium-wireless-headphones">
-                        <p class="text-xs text-text-muted mt-1">Unique identifier for URL.</p>
-                    </div>
+        <section v-show="activeSection === 'details'" aria-label="Product details" class="space-y-5">
+          <label class="block">
+            <span class="mb-2 block text-sm font-medium text-text-main">Product name</span>
+            <input
+              v-model="form.name"
+              type="text"
+              required
+              :disabled="loading || activeSection !== 'details'"
+              class="min-h-11 w-full rounded-ui-sm border border-border bg-bg px-3 py-2.5 text-sm text-text-main outline-none transition placeholder:text-text-muted focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-60"
+              placeholder="e.g. Premium wireless headphones"
+            >
+          </label>
 
-                    <!-- Description -->
-                    <div>
-                        <label class="block text-sm font-semibold text-text-main mb-2">Description</label>
-                        <textarea v-model="form.description" rows="4" required
-                            class="w-full rounded-xl border border-bg-alt bg-bg px-4 py-3 focus:ring-2 focus:ring-primary/30 outline-none transition-all"
-                            placeholder="Detailed product description..."></textarea>
-                    </div>
+          <label class="block">
+            <span class="mb-2 block text-sm font-medium text-text-main">Slug</span>
+            <input
+              v-model="form.slug"
+              type="text"
+              :disabled="loading || activeSection !== 'details'"
+              class="min-h-11 w-full rounded-ui-sm border border-border bg-bg px-3 py-2.5 font-mono text-sm text-text-main outline-none transition placeholder:text-text-muted focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-60"
+              placeholder="e.g. premium-wireless-headphones"
+            >
+            <span class="mt-1.5 block text-xs text-text-muted">Used in the product URL.</span>
+          </label>
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <!-- Price -->
-                        <div>
-                            <label class="block text-sm font-semibold text-text-main mb-2">Price (Rp)</label>
-                            <input v-model.number="form.price" type="number" step="1" min="1" required
-                                class="w-full rounded-xl border border-bg-alt bg-bg px-4 py-3 focus:ring-2 focus:ring-primary/30 outline-none transition-all"
-                                placeholder="0">
-                        </div>
-                    </div>
+          <AdminProductCategoryPicker v-model="form.categoryIds" />
 
-                    <AdminProductCategoryPicker v-model="form.categoryIds" />
+          <label class="block">
+            <span class="mb-2 block text-sm font-medium text-text-main">Description</span>
+            <textarea
+              v-model="form.description"
+              rows="5"
+              required
+              :disabled="loading || activeSection !== 'details'"
+              class="w-full rounded-ui-sm border border-border bg-bg px-3 py-2.5 text-sm leading-6 text-text-main outline-none transition placeholder:text-text-muted focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-60"
+              placeholder="Describe what buyers receive and how they can use it."
+            />
+          </label>
 
-                    <ProductSpecificationsEditor v-model="form.specs" :disabled="loading" />
+          <label class="block max-w-sm">
+            <span class="mb-2 block text-sm font-medium text-text-main">Base price (Rp)</span>
+            <input
+              v-model.number="form.price"
+              type="number"
+              step="1"
+              min="1"
+              required
+              :disabled="loading || activeSection !== 'details'"
+              class="min-h-11 w-full rounded-ui-sm border border-border bg-bg px-3 py-2.5 text-sm text-text-main outline-none transition placeholder:text-text-muted focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-60"
+              placeholder="0"
+            >
+          </label>
+        </section>
 
-                    <ProductLicensesEditor v-model="form.licenses" :base-price="form.price" :disabled="loading" />
+        <section v-show="activeSection === 'specifications'" aria-label="Product specifications">
+          <ProductSpecificationsEditor v-model="form.specs" :disabled="loading || activeSection !== 'specifications'" />
+        </section>
 
-                    <!-- Product Images -->
-                    <div>
-                        <ProductImageUploader v-model="form.images" input-name="admin-main-image" :disabled="loading" @changed="imagesDirty = true" />
-                        <div>
-                            <label class="block text-sm font-semibold text-text-main mb-2">{{ currentRelease ? 'Upload New Version' : 'Product ZIP File' }}</label>
-                            <input type="file" accept=".zip,application/zip,application/x-zip-compressed" :required="!existingZipFile" @change="handleZipChange"
-                                class="w-full rounded-xl border border-bg-alt bg-bg px-4 py-3 focus:ring-2 focus:ring-primary/30 outline-none transition-all text-sm" />
-                            <p class="text-xs text-text-muted mt-1">Uploading a ZIP publishes version {{ nextVersion }} with a fresh 3-download allowance for every eligible buyer. Maximum size: 200 MB.</p>
-                            <p v-if="zipFile" class="text-sm font-medium text-text-main mt-2">Selected for version {{ nextVersion }}: {{ zipFile.name }}</p>
-                            <p v-else-if="currentRelease" class="text-sm text-text-muted mt-2">Current version {{ currentRelease.version }}: {{ currentRelease.file_name }}</p>
-                        </div>
-                    </div>
+        <section v-show="activeSection === 'licenses'" aria-label="Product licenses">
+          <ProductLicensesEditor v-model="form.licenses" :base-price="form.price" :disabled="loading || activeSection !== 'licenses'" />
+        </section>
 
-                    <!-- Submit Button -->
-                    <div class="pt-4">
-                        <button type="submit" :disabled="loading"
-                            class="w-full bg-primary hover:bg-primary-dark text-white py-4 rounded-xl font-bold shadow-lg shadow-primary/30 hover:shadow-primary/50 transition-all duration-300 disabled:opacity-70 disabled:cursor-not-allowed flex justify-center items-center gap-2">
-                            <svg v-if="loading" class="animate-spin h-5 w-5 text-white"
-                                xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"
-                                    stroke-width="4"></circle>
-                                <path class="opacity-75" fill="currentColor"
-                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
-                                </path>
-                            </svg>
-                            <span>{{ isEditMode ? 'Update Product' : 'Create Product' }}</span>
-                        </button>
-                    </div>
+        <section v-show="activeSection === 'media'" aria-label="Product images and file" class="space-y-6">
+          <ProductImageUploader v-model="form.images" input-name="admin-main-image" :disabled="loading || activeSection !== 'media'" @changed="imagesDirty = true" />
+          <div>
+            <label for="product-zip" class="mb-2 block text-sm font-medium text-text-main">{{ currentRelease ? 'Upload new version' : 'Product ZIP file' }}</label>
+            <input
+              id="product-zip"
+              type="file"
+              accept=".zip,application/zip,application/x-zip-compressed"
+              :required="!existingZipFile"
+              :disabled="loading || activeSection !== 'media'"
+              class="min-h-11 w-full rounded-ui-sm border border-border bg-bg px-3 py-2 text-sm text-text-main file:mr-3 file:rounded-ui-xs file:border-0 file:bg-bg-alt file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-text-main focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60"
+              @change="handleZipChange"
+            >
+            <p class="mt-1.5 text-xs leading-5 text-text-muted">Uploading a ZIP publishes version {{ nextVersion }} with a fresh 3-download allowance for every eligible buyer. Maximum size: 200 MB.</p>
+            <p v-if="zipFile" class="mt-2 text-sm font-medium text-text-main">Selected for version {{ nextVersion }}: {{ zipFile.name }}</p>
+            <p v-else-if="currentRelease" class="mt-2 text-sm text-text-muted">Current version {{ currentRelease.version }}: {{ currentRelease.file_name }}</p>
+          </div>
+        </section>
 
-                    <!-- Error Message -->
-                    <div v-if="error" class="bg-red-50 text-red-600 p-4 rounded-xl text-sm border border-red-200">
-                        {{ error }}
-                    </div>
-                </form>
-            </div>
+        <div class="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:justify-end">
+          <button type="submit" :disabled="loading" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-ui-md bg-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-wait disabled:opacity-60">
+            <svg v-if="loading" class="h-4 w-4 animate-spin motion-reduce:animate-none" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+            </svg>
+            {{ loading ? 'Saving...' : isEditMode ? 'Save changes' : 'Create product' }}
+          </button>
         </div>
-    
+      </form>
+    </div>
+  </div>
 </template>
 
 <script setup>
@@ -118,6 +149,13 @@ const categoriesStore = useCategoriesStore()
 const isEditMode = computed(() => !!route.params.id)
 const loading = ref(false)
 const error = ref(null)
+const activeSection = ref('details')
+const sections = [
+    { id: 'details', label: 'Details' },
+    { id: 'specifications', label: 'Specifications' },
+    { id: 'licenses', label: 'Licenses' },
+    { id: 'media', label: 'Images & file' },
+]
 
 const form = ref({
     name: '',
