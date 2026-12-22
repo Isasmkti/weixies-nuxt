@@ -1,139 +1,119 @@
 <template>
-    <section class="overflow-hidden bg-bg-alt py-20 md:py-28 lg:py-36">
-        <div class="mx-auto mb-12 max-w-7xl px-6 sm:px-8 md:mb-16 lg:px-12">
-            <p class="text-center text-xs font-black uppercase tracking-[0.25em] text-primary md:text-sm">
-                Pilihan terbaru
-            </p>
-            <h2 class="mt-4 text-center text-3xl font-black leading-tight tracking-tight text-text-main sm:text-4xl md:text-5xl lg:text-6xl">
-                Jelajahi produk pilihan
-            </h2>
-            <p class="mx-auto mt-4 max-w-2xl text-center text-base font-medium leading-relaxed text-text-muted sm:text-lg md:mt-6 md:text-xl">
-                Produk terbaru dari katalog Weixies, diperbarui langsung dari toko para seller.
-            </p>
-        </div>
+    <section class="bg-surface py-20 md:py-28 lg:py-32">
+        <div class="welcome-container">
+            <header class="mb-10 grid gap-6 md:mb-14 md:grid-cols-[minmax(0,1.1fr)_minmax(16rem,0.9fr)] md:items-end md:gap-10">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-[0.18em] text-primary md:text-sm">
+                        Pilihan terbaru
+                    </p>
+                    <h2 class="mt-4 max-w-2xl text-3xl font-medium leading-tight tracking-tight text-text-main sm:text-4xl md:text-5xl">
+                        Jelajahi produk pilihan
+                    </h2>
+                </div>
+                <div class="flex flex-col items-start gap-4 md:items-end">
+                    <p class="max-w-lg text-base leading-relaxed text-text-muted md:text-right">
+                        Produk terbaru dari katalog Weixies, diperbarui langsung dari toko para seller.
+                    </p>
+                    <NuxtLink
+                        to="/products"
+                        class="inline-flex items-center gap-2 text-sm font-semibold text-primary transition-colors hover:text-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                        Lihat semua produk
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-6-6 6 6-6 6" />
+                        </svg>
+                    </NuxtLink>
+                </div>
+            </header>
 
-        <div v-if="store.productsLoading" class="flex gap-6 overflow-hidden px-6 py-8 sm:gap-8">
             <div
-                v-for="index in 5"
-                :key="index"
-                class="h-[350px] w-[280px] flex-none animate-pulse overflow-hidden rounded-[1.75rem] border border-text-main/5 bg-surface sm:w-[340px]"
+                v-if="store.productsLoading"
+                class="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-x-8"
+                role="status"
+                aria-label="Loading products"
             >
-                <div class="aspect-[4/3] bg-text-muted/10"></div>
-                <div class="space-y-4 p-6">
-                    <div class="h-3 w-24 rounded-full bg-text-muted/10"></div>
-                    <div class="h-6 w-4/5 rounded-full bg-text-muted/10"></div>
-                    <div class="h-5 w-1/3 rounded-full bg-text-muted/10"></div>
+                <div v-for="index in 5" :key="index" class="min-w-0" :class="index === 1 ? 'lg:col-span-2' : ''">
+                    <div class="aspect-[4/3] bg-bg-alt"></div>
+                    <div class="space-y-3 pt-4" aria-hidden="true">
+                        <div class="h-3 w-24 bg-bg-alt"></div>
+                        <div class="h-5 w-4/5 bg-bg-alt"></div>
+                        <div class="h-4 w-2/3 bg-bg-alt"></div>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <div v-else-if="store.productsError" class="mx-auto max-w-xl px-6 py-8 text-center">
-            <div class="rounded-3xl border border-red-500/20 bg-red-500/10 p-8 text-red-600 dark:text-red-300">
-                <p class="font-bold">Produk belum dapat dimuat.</p>
-                <p class="mt-2 text-sm opacity-80">{{ store.productsError }}</p>
+            <div v-else-if="store.productsError" class="border-y border-border py-8">
+                <p class="font-semibold text-text-main">Produk belum dapat dimuat.</p>
+                <p class="mt-2 text-sm text-text-muted">{{ store.productsError }}</p>
                 <button
                     type="button"
-                    class="mt-5 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-white transition hover:bg-primary-dark"
+                    class="mt-5 rounded-ui-sm bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                     @click="store.stAll()"
                 >
                     Coba lagi
                 </button>
             </div>
-        </div>
 
-        <div v-else-if="!store.products.length" class="mx-auto max-w-xl px-6 py-8 text-center">
-            <div class="rounded-3xl border border-dashed border-text-main/10 bg-surface p-8">
-                <p class="font-black text-text-main">Belum ada produk yang dipublikasikan.</p>
-                <NuxtLink to="/products" class="mt-4 inline-flex font-bold text-primary transition hover:text-primary-dark">
+            <div v-else-if="!store.products.length" class="border-y border-border py-8">
+                <p class="font-semibold text-text-main">Belum ada produk yang dipublikasikan.</p>
+                <NuxtLink to="/products" class="mt-3 inline-flex font-semibold text-primary transition-colors hover:text-primary-dark">
                     Buka katalog
                 </NuxtLink>
             </div>
-        </div>
 
-        <div v-else class="carousel-shell relative flex w-full overflow-hidden py-8 md:py-10">
-            <div class="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-bg-alt to-transparent sm:w-24"></div>
-            <div class="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-bg-alt to-transparent sm:w-24"></div>
-
-            <div class="animate-scroll flex w-max">
-                <div
-                    v-for="copyIndex in 2"
-                    :key="copyIndex"
-                    class="carousel-segment flex shrink-0 gap-6 pr-6 sm:gap-8 sm:pr-8"
-                    :aria-hidden="copyIndex === 2 ? 'true' : undefined"
+            <div v-else class="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-x-8">
+                <NuxtLink
+                    v-for="(product, index) in store.products"
+                    :key="`${product.id}-${index}`"
+                    :to="`/products/${product.slug}`"
+                    class="group block min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4 focus-visible:ring-offset-surface"
+                    :class="index === 0 ? 'lg:col-span-2' : ''"
                 >
-                    <NuxtLink
-                        v-for="(product, index) in carouselProducts"
-                        :key="`${copyIndex}-${product.id}-${index}`"
-                        :to="`/products/${product.slug}`"
-                        :tabindex="copyIndex === 2 ? -1 : undefined"
-                        class="group/card relative flex h-[350px] w-[280px] flex-none flex-col overflow-hidden rounded-[1.75rem] border border-text-main/5 bg-surface shadow-xl shadow-text-main/5 transition-all duration-500 hover:-translate-y-2 hover:border-primary/25 hover:shadow-2xl hover:shadow-primary/15 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30 sm:w-[340px]"
-                    >
-                        <div class="relative aspect-[4/3] overflow-hidden bg-bg-alt">
-                            <img
-                                v-if="getProductImage(product)"
-                                :src="getProductImage(product)"
-                                :alt="product.name"
-                                class="h-full w-full object-cover transition-transform duration-700 group-hover/card:scale-105"
-                                loading="lazy"
-                            >
-                            <div v-else class="flex h-full w-full items-center justify-center text-text-muted/40">
-                                <svg class="h-16 w-16" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm12.75-11.25h.008v.008H15V8.25Z" />
-                                </svg>
-                            </div>
-
-                            <span v-if="getProductCategory(product)" class="absolute left-4 top-4 max-w-[calc(100%-2rem)] truncate rounded-full bg-surface/90 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-primary shadow-sm backdrop-blur">
-                                {{ getProductCategory(product) }}
-                            </span>
+                    <div class="product-media overflow-hidden bg-bg-alt">
+                        <img
+                            v-if="getProductImage(product)"
+                            :src="getProductImage(product)"
+                            :alt="product.name"
+                            class="h-full w-full object-cover"
+                            loading="lazy"
+                        >
+                        <div v-else class="flex h-full w-full items-center justify-center text-text-muted/40">
+                            <svg class="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm12.75-11.25h.008v.008H15V8.25Z" />
+                            </svg>
                         </div>
+                    </div>
 
-                        <div class="flex flex-1 flex-col p-6">
-                            <h3 class="line-clamp-2 text-xl font-black tracking-tight text-text-main transition-colors group-hover/card:text-primary">
-                                {{ product.name }}
-                            </h3>
-                            <p class="mt-3 line-clamp-2 text-sm font-medium leading-relaxed text-text-muted">
-                                {{ product.description || 'Produk pilihan dari katalog Weixies.' }}
-                            </p>
-                            <div class="mt-auto flex items-center justify-between border-t border-bg-alt pt-4">
-                                <span class="text-lg font-black text-text-main">{{ formatIDR(product.price) }}</span>
-                                <span class="inline-flex items-center gap-1.5 text-sm font-bold text-primary">
-                                    Detail
-                                    <svg class="h-4 w-4 transition-transform group-hover/card:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="m9 5 7 7-7 7" />
-                                    </svg>
-                                </span>
-                            </div>
+                    <div class="pt-4">
+                        <p v-if="getProductCategory(product)" class="mb-2 text-xs font-medium uppercase tracking-wide text-text-muted">
+                            {{ getProductCategory(product) }}
+                        </p>
+                        <h3
+                            class="font-medium leading-snug text-text-main transition-colors group-hover:text-primary"
+                            :class="index === 0 ? 'text-2xl md:text-3xl' : 'text-lg sm:text-xl'"
+                        >
+                            {{ product.name }}
+                        </h3>
+                        <p class="mt-2 line-clamp-2 text-sm leading-relaxed text-text-muted">
+                            {{ product.description || 'Produk pilihan dari katalog Weixies.' }}
+                        </p>
+                        <div class="mt-4 flex items-center justify-between gap-4">
+                            <span class="text-base font-semibold tabular-nums text-text-main">{{ formatIDR(product.price) }}</span>
+                            <span class="text-sm font-medium text-primary">Detail</span>
                         </div>
-                    </NuxtLink>
-                </div>
+                    </div>
+                </NuxtLink>
             </div>
-        </div>
-
-        <div class="mt-8 text-center">
-            <NuxtLink
-                to="/products"
-                class="inline-flex items-center justify-center rounded-full border border-primary/20 bg-surface px-6 py-3 text-sm font-black text-primary shadow-sm transition hover:border-primary hover:bg-primary hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/30"
-            >
-                Lihat semua produk
-            </NuxtLink>
         </div>
     </section>
 </template>
 
 <script setup>
-import { computed, onMounted } from 'vue'
+import { onMounted } from 'vue'
 import { useWelcomeStore } from '../stores/welcomeStore'
 import { formatIDR } from '../utils/currency'
 
 const store = useWelcomeStore()
-
-const carouselProducts = computed(() => {
-    const products = store.products || []
-    if (!products.length) return []
-
-    const repetitions = Math.max(1, Math.ceil(5 / products.length))
-    return Array.from({ length: repetitions }, () => products).flat()
-})
 
 const getProductImage = (product) => {
     const images = product?.product_images || []
@@ -153,32 +133,7 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.animate-scroll {
-    animation: product-scroll 70s linear infinite;
-    will-change: transform;
-}
-
-.carousel-shell:hover .animate-scroll,
-.carousel-shell:focus-within .animate-scroll {
-    animation-play-state: paused;
-}
-
-@keyframes product-scroll {
-    from {
-        transform: translateX(0);
-    }
-    to {
-        transform: translateX(-50%);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .animate-scroll {
-        animation: none;
-    }
-
-    .carousel-shell {
-        overflow-x: auto;
-    }
+.product-media {
+    aspect-ratio: 4 / 3;
 }
 </style>

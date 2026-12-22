@@ -1,13 +1,13 @@
 <template>
-  <footer class="border-t border-bg-alt bg-surface text-text transition-colors duration-300">
-    <div class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-      <div class="xl:grid xl:grid-cols-3 xl:gap-8">
-        <div class="space-y-8 xl:col-span-1">
-          <span class="text-2xl font-bold tracking-tight text-text-main">{{ store.footer.brandName }}</span>
-          <p class="max-w-xs text-base leading-relaxed text-text-muted">
+  <footer class="border-t border-border bg-surface text-text transition-colors duration-300">
+    <div class="welcome-container py-12 lg:py-16">
+      <div class="grid gap-10 md:grid-cols-[minmax(0,0.8fr)_minmax(0,2fr)] md:gap-12">
+        <div>
+          <span class="text-xl font-semibold tracking-tight text-text-main">{{ store.footer.brandName }}</span>
+          <p class="mt-4 max-w-xs text-sm leading-relaxed text-text-muted sm:text-base">
             {{ store.footer.description }}
           </p>
-          <div v-if="socialLinks.length" class="flex space-x-6">
+          <div v-if="socialLinks.length" class="mt-6 flex gap-5">
             <a v-if="validExternalUrl(store.footer.facebookUrl)" :href="store.footer.facebookUrl" target="_blank" rel="noopener noreferrer" class="text-text-muted transition hover:text-primary" aria-label="Facebook">
               <svg class="h-6 w-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path fill-rule="evenodd" d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z" clip-rule="evenodd" />
@@ -21,7 +21,7 @@
           </div>
         </div>
 
-        <div class="mt-12 grid grid-cols-2 gap-8 md:grid-cols-4 xl:col-span-2 xl:mt-0">
+        <div class="grid grid-cols-2 gap-x-6 gap-y-8 sm:gap-x-8 md:grid-cols-2 xl:grid-cols-4">
           <div v-for="(column, columnIndex) in visibleColumns" :key="`${column.title}-${columnIndex}`">
             <h3 class="text-sm font-bold uppercase tracking-wider text-text-main">{{ column.title }}</h3>
             <ul class="mt-4 space-y-2">
@@ -35,7 +35,7 @@
         </div>
       </div>
 
-      <div class="mt-12 flex flex-col items-center justify-between border-t border-bg-alt pt-8 md:flex-row">
+      <div class="mt-10 flex flex-col items-center justify-between border-t border-border pt-6 md:mt-12 md:flex-row md:pt-8">
         <p class="text-center text-base text-text-muted md:text-left">{{ store.footer.copyright }}</p>
         <p class="mt-4 text-sm text-text-muted md:mt-0">{{ store.footer.designedText }}</p>
       </div>

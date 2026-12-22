@@ -1,15 +1,18 @@
 <template>
-    <section id="about" class="overflow-hidden bg-bg-alt py-20 md:py-28 lg:py-36" v-if="store.about">
-        <div class="mx-auto max-w-7xl px-6 sm:px-10 lg:px-16">
-            <div class="flex flex-col items-center text-center">
-                <h2 class="mb-4 text-sm font-bold uppercase tracking-[0.2em] text-primary md:text-base">{{ store.about.title }}</h2>
-                <h3 class="max-w-4xl text-3xl font-black leading-tight tracking-tight text-text-main sm:text-4xl md:text-5xl lg:text-6xl">
-                    {{ store.about.subtitle }}
-                </h3>
-                <p class="mt-8 max-w-2xl text-base font-medium leading-relaxed text-text-muted sm:text-lg lg:text-xl">
-                    {{ store.about.description }}
+    <section id="about" class="bg-bg-alt py-20 md:py-28 lg:py-32" v-if="store.about">
+        <div class="welcome-container">
+            <div class="grid gap-8 md:gap-12 lg:grid-cols-[minmax(10rem,0.7fr)_minmax(0,1.3fr)] lg:gap-16">
+                <p class="text-xs font-semibold uppercase tracking-[0.18em] text-primary md:text-sm">
+                    {{ store.about.title }}
                 </p>
-                <div class="mt-10 h-1 w-24 rounded-full bg-primary"></div>
+                <div>
+                    <h2 class="max-w-4xl text-3xl font-medium leading-tight tracking-tight text-text-main sm:text-4xl md:text-5xl">
+                        {{ store.about.subtitle }}
+                    </h2>
+                    <p class="mt-6 max-w-3xl text-base leading-relaxed text-text-muted sm:mt-8 sm:text-lg">
+                        {{ store.about.description }}
+                    </p>
+                </div>
             </div>
         </div>
     </section>
