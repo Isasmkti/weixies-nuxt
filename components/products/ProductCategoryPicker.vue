@@ -5,6 +5,8 @@ import { createAdminCategory, slugifyCategory } from '../../services/adminCatego
 
 const props = defineProps({
   modelValue: { type: Array, default: () => [] },
+  disabled: { type: Boolean, default: false },
+  allowCreate: { type: Boolean, default: true },
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -85,6 +87,7 @@ const saveCategory = async () => {
       <button
         type="button"
         class="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-bg-alt bg-bg px-4 py-3 text-left transition hover:border-primary/40 focus:outline-none focus:ring-2 focus:ring-primary/30"
+        :disabled="disabled"
         :aria-expanded="dropdownOpen"
         aria-haspopup="true"
         @click="dropdownOpen = !dropdownOpen"
@@ -108,6 +111,7 @@ const saveCategory = async () => {
             <input
               type="checkbox"
               :checked="modelValue.some(id => String(id) === String(category.id))"
+              :disabled="disabled"
               class="h-4 w-4 rounded border-bg-alt text-primary focus:ring-primary/30"
               @change="toggleCategory(category, $event)"
             >
@@ -117,7 +121,9 @@ const saveCategory = async () => {
         </template>
         <p v-if="categoriesStore.error" class="px-3 py-2 text-sm text-red-600">{{ categoriesStore.error }}</p>
         <button
+          v-if="allowCreate"
           type="button"
+          :disabled="disabled"
           class="mt-1 w-full rounded-lg border-t border-bg-alt px-3 py-3 text-left text-sm font-semibold text-primary transition hover:bg-primary/5"
           @click="openEditor"
         >
