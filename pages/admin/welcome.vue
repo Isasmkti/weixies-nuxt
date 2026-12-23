@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { nextTick, onMounted, ref } from 'vue'
 import {
   sAll,
   sSaveAll,
@@ -12,11 +12,22 @@ import {
 import { confirmAction } from '../../utils/sweetAlert'
 
 const form = ref(cloneWelcomeContent())
+const formElement = ref(null)
 const loading = ref(true)
 const saving = ref(false)
 const uploading = ref('')
 const errorMessage = ref('')
 const successMessage = ref('')
+const activeSection = ref('navigation')
+const sections = [
+  { id: 'navigation', label: 'Navigation', description: 'Brand and account links' },
+  { id: 'hero', label: 'Hero', description: 'Main message and actions' },
+  { id: 'features', label: 'Features', description: 'Marketplace highlights' },
+  { id: 'about', label: 'About', description: 'Your story and purpose' },
+  { id: 'testimonials', label: 'Testimonials', description: 'Customer quotes' },
+  { id: 'cta', label: 'Call to action', description: 'Closing prompts' },
+  { id: 'footer', label: 'Footer', description: 'Links and closing details' },
+]
 
 const inputClass = 'mt-2 w-full rounded-xl border border-bg-alt bg-bg px-4 py-3 text-text-main outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20'
 const labelClass = 'block text-sm font-bold text-text-main'
@@ -36,6 +47,20 @@ const loadContent = async () => {
 }
 
 const saveContent = async () => {
+  if (saving.value || loading.value) return
+
+  const invalidField = formElement.value?.querySelector('input:invalid, textarea:invalid, select:invalid')
+  if (invalidField) {
+    const invalidSection = invalidField.closest('[data-editor-section]')?.dataset.editorSection
+    if (invalidSection && invalidSection !== activeSection.value) {
+      activeSection.value = invalidSection
+      await nextTick()
+    }
+    invalidField.focus()
+    invalidField.reportValidity()
+    return
+  }
+
   saving.value = true
   errorMessage.value = ''
   successMessage.value = ''
@@ -150,19 +175,44 @@ onMounted(loadContent)
       </div>
     </div>
 
-    <form v-else class="space-y-6" @submit.prevent="saveContent">
-      <details open class="group rounded-3xl border border-bg-alt bg-surface shadow-sm">
-        <summary class="cursor-pointer list-none px-6 py-5 text-xl font-black text-text-main">Navigation</summary>
+    <form v-else ref="formElement" novalidate class="space-y-6" @submit.prevent="saveContent">
+      <nav class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7" aria-label="Welcome page editor sections">
+        <button
+          v-for="(section, index) in sections"
+          :key="section.id"
+          type="button"
+          :aria-pressed="activeSection === section.id"
+          class="flex min-h-[78px] items-start gap-2.5 rounded-2xl border px-3 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          :class="activeSection === section.id
+            ? 'border-primary/40 bg-primary/5'
+            : 'border-bg-alt bg-surface hover:border-primary/25 hover:bg-bg'"
+          @click="activeSection = section.id"
+        >
+          <span
+            class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold tabular-nums"
+            :class="activeSection === section.id ? 'bg-primary text-white' : 'bg-bg-alt text-text-muted'"
+          >
+            {{ String(index + 1).padStart(2, '0') }}
+          </span>
+          <span class="min-w-0">
+            <span class="block text-xs font-bold leading-4 text-text-main">{{ section.label }}</span>
+            <span class="mt-1 block text-[11px] leading-4 text-text-muted">{{ section.description }}</span>
+          </span>
+        </button>
+      </nav>
+
+      <section v-show="activeSection === 'navigation'" data-editor-section="navigation" class="rounded-3xl border border-bg-alt bg-surface shadow-sm">
+        <h2 class="px-6 py-5 text-xl font-black text-text-main">Navigation</h2>
         <div class="grid gap-5 border-t border-bg-alt p-6 md:grid-cols-2">
           <label :class="labelClass">Brand name<input v-model.trim="form.navbar.brandName" required :class="inputClass"></label>
           <label :class="labelClass">Dashboard label<input v-model.trim="form.navbar.dashboardLabel" required :class="inputClass"></label>
           <label :class="labelClass">Login label<input v-model.trim="form.navbar.loginLabel" required :class="inputClass"></label>
           <label :class="labelClass">Sign-up label<input v-model.trim="form.navbar.signupLabel" required :class="inputClass"></label>
         </div>
-      </details>
+      </section>
 
-      <details open class="group rounded-3xl border border-bg-alt bg-surface shadow-sm">
-        <summary class="cursor-pointer list-none px-6 py-5 text-xl font-black text-text-main">Hero</summary>
+      <section v-show="activeSection === 'hero'" data-editor-section="hero" class="rounded-3xl border border-bg-alt bg-surface shadow-sm">
+        <h2 class="px-6 py-5 text-xl font-black text-text-main">Hero</h2>
         <div class="space-y-5 border-t border-bg-alt p-6">
           <div class="grid gap-5 md:grid-cols-2">
             <label :class="labelClass">Title<input v-model="form.hero.title" required :class="inputClass"></label>
@@ -183,10 +233,10 @@ onMounted(loadContent)
             <label :class="labelClass">Secondary URL<input v-model="form.hero.secondaryUrl" required :class="inputClass"></label>
           </div>
         </div>
-      </details>
+      </section>
 
-      <details open class="group rounded-3xl border border-bg-alt bg-surface shadow-sm">
-        <summary class="cursor-pointer list-none px-6 py-5 text-xl font-black text-text-main">Features</summary>
+      <section v-show="activeSection === 'features'" data-editor-section="features" class="rounded-3xl border border-bg-alt bg-surface shadow-sm">
+        <h2 class="px-6 py-5 text-xl font-black text-text-main">Features</h2>
         <div class="space-y-6 border-t border-bg-alt p-6">
           <div class="grid gap-5 md:grid-cols-2">
             <label :class="labelClass">Eyebrow<input v-model="form.features.eyebrow" required :class="inputClass"></label>
@@ -213,19 +263,19 @@ onMounted(loadContent)
           </div>
           <button type="button" class="rounded-xl border border-dashed border-primary/40 px-5 py-3 text-sm font-bold text-primary transition hover:bg-primary/5" @click="addFeature">+ Add feature</button>
         </div>
-      </details>
+      </section>
 
-      <details open class="group rounded-3xl border border-bg-alt bg-surface shadow-sm">
-        <summary class="cursor-pointer list-none px-6 py-5 text-xl font-black text-text-main">About</summary>
+      <section v-show="activeSection === 'about'" data-editor-section="about" class="rounded-3xl border border-bg-alt bg-surface shadow-sm">
+        <h2 class="px-6 py-5 text-xl font-black text-text-main">About</h2>
         <div class="space-y-5 border-t border-bg-alt p-6">
           <label :class="labelClass">Eyebrow<input v-model="form.about.title" required :class="inputClass"></label>
           <label :class="labelClass">Title<input v-model="form.about.subtitle" required :class="inputClass"></label>
           <label :class="labelClass">Description<textarea v-model="form.about.description" rows="4" required :class="inputClass"></textarea></label>
         </div>
-      </details>
+      </section>
 
-      <details open class="group rounded-3xl border border-bg-alt bg-surface shadow-sm">
-        <summary class="cursor-pointer list-none px-6 py-5 text-xl font-black text-text-main">Testimonials</summary>
+      <section v-show="activeSection === 'testimonials'" data-editor-section="testimonials" class="rounded-3xl border border-bg-alt bg-surface shadow-sm">
+        <h2 class="px-6 py-5 text-xl font-black text-text-main">Testimonials</h2>
         <div class="space-y-6 border-t border-bg-alt p-6">
           <div class="grid gap-5 md:grid-cols-2">
             <label :class="labelClass">Eyebrow<input v-model="form.testimonials.eyebrow" required :class="inputClass"></label>
@@ -259,10 +309,10 @@ onMounted(loadContent)
           </article>
           <button type="button" class="rounded-xl border border-dashed border-primary/40 px-5 py-3 text-sm font-bold text-primary transition hover:bg-primary/5" @click="addTestimonial">+ Add testimonial</button>
         </div>
-      </details>
+      </section>
 
-      <details open class="group rounded-3xl border border-bg-alt bg-surface shadow-sm">
-        <summary class="cursor-pointer list-none px-6 py-5 text-xl font-black text-text-main">Call to Action</summary>
+      <section v-show="activeSection === 'cta'" data-editor-section="cta" class="rounded-3xl border border-bg-alt bg-surface shadow-sm">
+        <h2 class="px-6 py-5 text-xl font-black text-text-main">Call to Action</h2>
         <div class="grid gap-5 border-t border-bg-alt p-6 md:grid-cols-2">
           <label :class="labelClass">Eyebrow<input v-model="form.cta.eyebrow" required :class="inputClass"></label>
           <label :class="labelClass">Title<input v-model="form.cta.title" required :class="inputClass"></label>
@@ -273,10 +323,10 @@ onMounted(loadContent)
           <label :class="labelClass">Secondary label<input v-model="form.cta.secondaryLabel" required :class="inputClass"></label>
           <label :class="labelClass">Secondary URL<input v-model="form.cta.secondaryUrl" required :class="inputClass"></label>
         </div>
-      </details>
+      </section>
 
-      <details open class="group rounded-3xl border border-bg-alt bg-surface shadow-sm">
-        <summary class="cursor-pointer list-none px-6 py-5 text-xl font-black text-text-main">Footer</summary>
+      <section v-show="activeSection === 'footer'" data-editor-section="footer" class="rounded-3xl border border-bg-alt bg-surface shadow-sm">
+        <h2 class="px-6 py-5 text-xl font-black text-text-main">Footer</h2>
         <div class="space-y-6 border-t border-bg-alt p-6">
           <div class="grid gap-5 md:grid-cols-2">
             <label :class="labelClass">Brand name<input v-model="form.footer.brandName" required :class="inputClass"></label>
@@ -306,7 +356,7 @@ onMounted(loadContent)
             <label :class="labelClass">Closing text<input v-model="form.footer.designedText" required :class="inputClass"></label>
           </div>
         </div>
-      </details>
+      </section>
 
       <div class="sticky bottom-4 z-20 flex justify-end">
         <button type="submit" :disabled="saving" class="rounded-2xl bg-primary px-8 py-4 font-black text-white shadow-2xl shadow-primary/30 transition hover:bg-primary-dark disabled:cursor-wait disabled:opacity-60">

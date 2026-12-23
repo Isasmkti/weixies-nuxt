@@ -16,6 +16,13 @@ export default defineNuxtConfig({
     '~/assets/css/main.css',
   ],
 
+  postcss: {
+    plugins: {
+      'tailwindcss/nesting': false,
+      'postcss-nesting': {},
+    },
+  },
+
   app: {
     head: {
       title: 'Weixies - Digital Products Marketplace',

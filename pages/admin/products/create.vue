@@ -51,7 +51,7 @@
                         </div>
                     </div>
 
-                    <AdminProductCategoryPicker v-model="form.categoryIds" />
+                    <ProductCategoryPicker v-model="form.categoryIds" />
 
                     <ProductSpecificationsEditor v-model="form.specs" :disabled="loading" />
 
@@ -103,7 +103,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useProductsStore } from '../../../stores/productsStore'
 import { useCategoriesStore } from '../../../stores/categoriesStore'
 import { sGetById } from '../../../services/productsService'
-import AdminProductCategoryPicker from '../../../components/products/AdminProductCategoryPicker.vue'
+import ProductCategoryPicker from '../../../components/products/ProductCategoryPicker.vue'
 import ProductImageUploader from '../../../components/products/ProductImageUploader.vue'
 import ProductSpecificationsEditor from '../../../components/products/ProductSpecificationsEditor.vue'
 import ProductLicensesEditor from '../../../components/products/ProductLicensesEditor.vue'
